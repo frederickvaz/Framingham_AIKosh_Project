@@ -1,0 +1,879 @@
+---
+title: "Explainable Machine Learning for Cardiovascular Disease Prediction"
+subtitle: "An End-to-End Tutorial Using the Framingham Dataset from Kaggle"
+author: "Frederick Satiro Vaz, Department of Community Medicine, Goa Medical College, India"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+---
+
+# Module 1: Problem Introduction
+
+## What is Cardiovascular Disease?
+
+Cardiovascular disease (CVD) refers to a group of disorders affecting the heart and blood vessels, including coronary heart disease, cerebrovascular disease, peripheral arterial disease, and heart failure. CVD remains one of the leading causes of morbidity and mortality worldwide and imposes a substantial burden on healthcare systems.
+
+Many cardiovascular events are preventable through early identification and management of modifiable risk factors such as hypertension, diabetes mellitus, dyslipidemia, obesity, smoking, and physical inactivity. Consequently, accurate risk prediction plays an important role in preventive cardiology and population health.
+
+---
+
+## Why Cardiovascular Risk Prediction Matters
+
+Traditional clinical decision-making often relies on individual risk factors assessed in isolation. However, cardiovascular risk arises from the interaction of multiple demographic, behavioral, and biological factors.
+
+Risk prediction models help clinicians:
+
+* Identify high-risk individuals.
+* Prioritize preventive interventions.
+* Guide lifestyle modification strategies.
+* Inform pharmacological treatment decisions.
+* Support population-level screening programs.
+
+With increasing availability of electronic health records and digital health data, machine learning approaches offer opportunities to improve cardiovascular risk prediction by capturing complex nonlinear relationships among predictors.
+
+---
+
+## Why Machine Learning for Cardiovascular Prediction?
+
+Conventional statistical models such as logistic regression remain widely used because of their interpretability and established clinical utility. However, machine learning algorithms can potentially identify complex interactions and nonlinear patterns that may not be captured by traditional approaches.
+
+Several machine learning methods have been applied to cardiovascular risk prediction, including:
+
+* Random Forests
+* Gradient Boosting Models
+* Support Vector Machines
+* Neural Networks
+
+Comparing these methods within a common framework enables assessment of predictive performance while maintaining transparency regarding model strengths and limitations.
+
+---
+
+## Importance of Explainable Artificial Intelligence
+
+One of the major criticisms of machine learning in healthcare is the "black-box" nature of many algorithms. Clinicians and policymakers require not only accurate predictions but also an understanding of why predictions are made.
+
+Explainable Artificial Intelligence (XAI) techniques provide insights into model behavior by identifying the contribution of individual predictors to model outputs. In this tutorial, feature importance analysis and SHAP (SHapley Additive exPlanations) are used to improve model interpretability.
+
+---
+
+## Learning Objectives
+
+By completing this tutorial, learners will be able to:
+
+1. Understand the principles of cardiovascular risk prediction.
+2. Explore and preprocess a clinical dataset.
+3. Address missing data and class imbalance.
+4. Develop multiple machine learning models.
+5. Evaluate model performance using discrimination and classification metrics.
+6. Interpret predictions using explainable AI techniques.
+7. Discuss responsible AI considerations in healthcare applications.
+
+---
+
+## Tutorial Workflow
+
+The tutorial follows an end-to-end machine learning pipeline:
+
+1. Dataset exploration.
+2. Data preprocessing and feature engineering.
+3. Model development.
+4. Model evaluation.
+5. Explainable AI.
+6. Responsible AI considerations.
+
+The objective is not only to develop predictive models but also to demonstrate transparent, reproducible, and clinically meaningful machine learning workflows for healthcare data.
+
+# Project Structure
+
+The AIKosh repository is organized to separate documentation, educational materials, executable code, generated outputs, and deployment resources. This structure promotes reproducibility while maintaining a clear distinction between source data, generated artifacts, educational content, and deployment components.
+
+```
+Framingham_AIKosh_Project
+│
+├── Notebook
+│   ├── 01_setup.R
+│   ├── 02_data_exploration.R
+│   ├── 03_model_training_existing_pipeline.R
+│   ├── 04_threshold_analysis_existing_pipeline.R
+│   └── Framingham_ML_Tutorial.Rmd
+│
+├── Data_Documentation
+│   ├── Dataset_Source.md
+│   └── framingham_data_dictionary.csv
+│
+├── Outputs
+│   ├── Figures
+│   └── Tables
+│
+├── Documentation
+│   ├── Project_Log.md
+│   ├── Pipeline_Map.md
+│   ├── Variable_Selection_Rationale.md
+│   └── Original_Code_Notes.md
+│
+├── Dashboard
+│   └── app.R
+│
+├── data
+│   └── Framingham Dataset.csv
+│
+├── artifacts
+│   ├── model_outputs.rds
+│   ├── models_bundle.rds
+│   ├── threshold_artifacts.rds
+│   ├── auc_table_df.rds
+│   ├── roc_ggplot.rds
+│   ├── conf_plot.rds
+│   └── additional dashboard resources
+│
+├── figures
+│   ├── stacked_ROC_thresholds.png
+│   └── stacked_PR_thresholds.png
+│
+├── README.md
+├── Model_Card.md
+└── Framingham_AIKosh_Project.Rproj
+```
+
+## Repository Components
+
+### Notebook
+
+Contains the tutorial, exploratory analysis scripts, model development pipeline, and threshold optimization workflow.
+
+### Data_Documentation
+
+Contains dataset metadata, source information, and the data dictionary used throughout the project.
+
+### Outputs
+
+Contains generated figures and summary tables intended for learners, users, and reporting purposes.
+
+### Documentation
+
+Contains supporting project documents, development logs, pipeline maps, methodological rationale, and project notes.
+
+### Dashboard
+
+Contains the Shiny application used for interactive model exploration, threshold analysis, explainability visualization, and individual prediction demonstration.
+
+### data
+
+Contains the source dataset used for model development and evaluation.
+
+### artifacts
+
+Contains serialized objects generated during preprocessing, model development, evaluation, explainability analysis, and dashboard preparation.
+
+### figures
+
+Contains figures generated during threshold optimization and model evaluation workflows.
+
+
+# Module 2: Dataset Exploration
+
+## Framingham Dataset Overview
+
+The Framingham Heart Study is one of the most influential longitudinal cohort studies in cardiovascular epidemiology. Initiated in 1948, the study has contributed substantially to understanding the risk factors associated with cardiovascular disease (CVD) and has informed the development of numerous cardiovascular risk prediction models.
+
+The dataset used in this tutorial contains demographic, behavioral, clinical, laboratory, medication, and cardiovascular outcome variables collected during participant follow-up.
+
+### Dataset Characteristics
+
+| Characteristic         | Value               |
+| ---------------------- | ------------------- |
+| Number of observations | 11,627              |
+| Number of variables    | 39                  |
+| Outcome variable       | CVD                 |
+| Outcome type           | Binary              |
+| Study design           | Longitudinal cohort |
+
+The outcome variable (CVD) indicates whether a participant experienced a cardiovascular disease event during follow-up.
+
+---
+
+## Variables Used for Model Development
+
+To avoid information leakage and maintain clinical relevance, only routinely available cardiovascular risk factors were selected as predictors.
+
+### Selected Predictor Variables
+
+#### Demographic Factors
+
+* AGE
+* SEX
+
+#### Behavioral Factors
+
+* CURSMOKE
+* CIGPDAY
+
+#### Clinical and Biological Factors
+
+* TOTCHOL
+* SYSBP
+* DIABP
+* BMI
+* HEARTRTE
+* GLUCOSE
+* DIABETES
+* BPMEDS
+* PREVHYP
+
+### Outcome Variable
+
+* CVD
+
+These predictors represent established cardiovascular risk factors that are commonly available in routine clinical practice and public health settings.
+
+Although HDL cholesterol (HDLC) and LDL cholesterol (LDLC) are clinically relevant cardiovascular risk factors, they were excluded from the final machine learning pipeline because both variables contained approximately 74% missing observations.
+
+Several outcome-related and time-to-event variables were excluded because they contain prior disease information or future follow-up information that would not be available at the time of prediction. Including such variables would introduce information leakage and artificially inflate model performance.
+
+---
+
+## Missing Data Assessment
+
+Missing data were evaluated prior to model development to assess data completeness and identify variables requiring special handling.
+
+Most demographic and clinical variables demonstrated excellent completeness, with missingness below 5%. The highest proportion of missing data was observed for HDL cholesterol (HDLC) and LDL cholesterol (LDLC), each containing approximately 74% missing observations. Additional missingness was observed for glucose (12.4%), blood pressure medication use (5.1%), total cholesterol (3.5%), and education level (2.5%).
+
+Given the substantial proportion of missing values in HDLC and LDLC, these variables were excluded from the final machine learning pipeline. This decision improved data completeness and reduced the need for extensive imputation while maintaining a clinically meaningful predictor set.
+
+A detailed summary of missingness is presented in the accompanying table and figure.
+
+---
+
+## Outcome Distribution and Class Imbalance Assessment
+
+The outcome variable (CVD) was examined to assess the degree of class imbalance.
+
+Among the 11,627 observations included in the dataset, 2,899 participants (24.9%) experienced a cardiovascular disease event, whereas 8,728 participants (75.1%) did not experience a cardiovascular event during follow-up.
+
+Although the imbalance was not severe, the majority class substantially outnumbered the minority class. Such imbalance can influence machine learning algorithms by encouraging predictions toward the majority class, potentially reducing sensitivity for identifying individuals at risk of cardiovascular disease.
+
+To address this issue during model development, Synthetic Minority Oversampling Technique (SMOTE) was applied to the training dataset to improve representation of the minority class and enhance model learning.
+
+---
+
+## Exploratory Data Analysis
+
+Exploratory data analysis was performed to understand the distribution of predictor variables, identify potential outliers, assess class imbalance, and evaluate relationships between cardiovascular risk factors.
+
+The analysis included:
+
+* Summary statistics of continuous variables.
+* Distribution plots for continuous predictors.
+* Frequency distributions for categorical predictors.
+* Assessment of missing data patterns.
+* Outcome distribution analysis.
+* Correlation analysis among continuous variables.
+
+These exploratory analyses provided important insights into data quality and informed subsequent preprocessing and model development steps.
+
+
+
+# Module 3: Feature Engineering
+
+This module documents the preprocessing and feature engineering workflow used in the existing cardiovascular disease prediction pipeline. The objective was to create a clean, clinically meaningful modeling dataset while preserving consistency with the validated R scripts and Shiny dashboard.
+
+## Data Cleaning
+
+The raw Framingham dataset was loaded from:
+
+```r
+data/Framingham Dataset.csv
+```
+
+The final modeling dataset was restricted to routinely available cardiovascular risk factors. Variables representing administrative identifiers, prior cardiovascular outcomes, follow-up events, and time-to-event information were excluded to reduce the risk of information leakage.
+
+The final selected variables were:
+
+* AGE
+* SEX
+* TOTCHOL
+* SYSBP
+* DIABP
+* BMI
+* HEARTRTE
+* GLUCOSE
+* CIGPDAY
+* CURSMOKE
+* DIABETES
+* BPMEDS
+* PREVHYP
+* CVD
+
+The outcome variable `CVD` was converted into a binary factor with two levels:
+
+* No
+* Yes
+
+## Missing Value Imputation
+
+Missing values were handled using a simple and reproducible imputation strategy learned from the training data only.
+
+For numeric variables, missing values were replaced using the mean value calculated from the training set. For categorical or factor variables, missing values were replaced using the mode calculated from the training set.
+
+The imputer was built on the training data and then applied separately to both training and test datasets. This prevents information from the test set leaking into preprocessing decisions.
+
+The imputer and feature list were saved as reusable artifacts for dashboard deployment.
+
+## Train-Test Split
+
+The dataset was divided into training and testing subsets using a 70:30 split.
+
+The training set was used for imputation learning, class balancing, and model development. The test set was held out for final model evaluation.
+
+## SMOTE for Class Imbalance
+
+The cardiovascular disease outcome showed moderate class imbalance. To address this, Synthetic Minority Oversampling Technique (SMOTE) was applied to the imputed training set.
+
+SMOTE was applied only to the training data. The test data were not oversampled, ensuring that final model evaluation reflected the original outcome distribution.
+
+## Feature Scaling
+
+Feature scaling was applied for models that require predictors to be on comparable scales, particularly distance-based or margin-based algorithms such as k-nearest neighbors and support vector machines.
+
+Tree-based models such as Random Forest, Decision Tree, and XGBoost are less sensitive to feature scaling; however, model-specific preprocessing was preserved according to the existing validated pipeline.
+
+## Reproducibility
+
+The preprocessing pipeline was designed to support reproducibility and deployment. Key preprocessing objects, including the imputer, feature list, and model artifacts, were saved for later use in threshold analysis and the Shiny dashboard.
+
+
+
+# Module 4: Model Development
+
+This module documents the model development workflow implemented in the existing R pipeline. Multiple machine learning algorithms were trained to compare linear, tree-based, kernel-based, distance-based, neural network, boosting, probabilistic, and ensemble approaches for cardiovascular disease prediction.
+
+All base models were trained on the SMOTE-balanced training dataset. Model performance was evaluated on the held-out test dataset, which retained the original outcome distribution.
+
+## Models Developed
+
+The following models were trained:
+
+1. Logistic Regression
+2. Random Forest
+3. Decision Tree
+4. XGBoost
+5. Support Vector Machine
+6. Neural Network
+7. k-Nearest Neighbors
+8. AdaBoost
+9. Naive Bayes
+10. Stacked Model
+
+---
+
+## Logistic Regression
+
+Logistic regression was used as the baseline statistical model. It provides an interpretable approach for binary classification and is commonly used in clinical prediction modeling.
+
+In this pipeline, logistic regression was trained using all selected predictors with cardiovascular disease status as the binary outcome.
+
+---
+
+## Random Forest
+
+Random Forest is an ensemble tree-based method that builds multiple decision trees and aggregates their predictions. It can capture nonlinear relationships and interactions among predictors while reducing overfitting compared with a single decision tree.
+
+In this workflow, Random Forest was trained on the SMOTE-balanced training dataset and used to generate predicted probabilities for cardiovascular disease on the test set.
+
+---
+
+## Decision Tree
+
+A classification decision tree was developed to provide a simple rule-based model. Decision trees are intuitive and easy to visualize, but they may be prone to overfitting if used alone.
+
+The decision tree model was included as a comparator to assess the performance of a single-tree approach relative to ensemble methods.
+
+---
+
+## XGBoost
+
+XGBoost is a gradient boosting algorithm that sequentially builds decision trees, with each tree attempting to correct errors made by previous trees. It is widely used for structured tabular data and often performs well in predictive modeling tasks.
+
+In this pipeline, XGBoost was trained using a binary logistic objective and AUC as the evaluation metric.
+
+---
+
+## Support Vector Machine
+
+Support Vector Machine (SVM) is a margin-based classifier that attempts to identify an optimal decision boundary between classes. It can model complex class boundaries and is commonly used in classification tasks.
+
+The SVM model was trained with probability estimation enabled so that predicted probabilities could be used for ROC analysis and threshold-based evaluation.
+
+---
+
+## Neural Network
+
+A feed-forward neural network was trained to model potentially nonlinear relationships among predictors. The neural network used a hidden layer and regularization through weight decay.
+
+Although neural networks can capture complex patterns, they may be less interpretable than simpler models and require careful tuning.
+
+---
+
+## k-Nearest Neighbors
+
+The k-nearest neighbors algorithm classifies observations based on the outcome status of nearby observations in predictor space. Because kNN is distance-based, feature scaling was applied before model fitting and prediction.
+
+In this pipeline, kNN was included as a distance-based comparator model.
+
+---
+
+## AdaBoost
+
+AdaBoost is a boosting algorithm that combines multiple weak learners to create a stronger classifier. It iteratively focuses on observations that were misclassified by previous learners.
+
+AdaBoost was included to compare another boosting-based approach with XGBoost.
+
+---
+
+## Naive Bayes
+
+Naive Bayes is a probabilistic classifier based on Bayes' theorem with the assumption of conditional independence among predictors. Although this assumption is often simplified in real-world clinical data, Naive Bayes can provide useful baseline performance and is computationally efficient.
+
+---
+
+## Stacked Model
+
+A stacked ensemble model was developed by combining predicted probabilities from the base models. Out-of-fold predictions from the training dataset were used to train a logistic regression meta-learner.
+
+The stacked model combined information from:
+
+* Logistic Regression
+* Random Forest
+* Decision Tree
+* XGBoost
+* SVM
+* Neural Network
+* kNN
+* AdaBoost
+* Naive Bayes
+
+This approach allows the meta-learner to estimate how best to combine predictions from different model families.
+
+---
+
+## Model Outputs
+
+For each model, predicted probabilities for cardiovascular disease were generated on the held-out test dataset. These probabilities were later used for:
+
+* ROC curve analysis
+* AUC estimation
+* Threshold-based classification
+* Confusion matrix generation
+* Model comparison
+* Dashboard visualization
+
+Core model outputs and artifacts were saved for downstream use in threshold analysis and the Shiny dashboard.
+
+
+# Module 5: Model Evaluation and Threshold Analysis
+
+This module documents the model evaluation and threshold analysis workflow used in the existing cardiovascular disease prediction pipeline.
+
+Model evaluation was performed on the held-out test dataset, which preserved the original outcome distribution. The goal was to compare model discrimination, classification performance, and the effect of decision thresholds on predicted cardiovascular disease status.
+
+## Evaluation Strategy
+
+Each model generated predicted probabilities for cardiovascular disease on the test dataset. These probabilities were used to calculate discrimination metrics and threshold-based classification metrics.
+
+The evaluation workflow included:
+
+* Receiver Operating Characteristic (ROC) curve analysis.
+* Area Under the Curve (AUC) estimation.
+* Confusion matrix generation.
+* Classification metrics at a fixed threshold of 0.5.
+* Threshold optimization for the stacked model.
+* Precision-recall analysis.
+
+## Performance Metrics
+
+The following metrics were used to evaluate overall model performance:
+
+* AUC
+* Accuracy
+* Sensitivity
+* Specificity
+* Precision
+* Recall
+* F1 Score
+* Matthews Correlation Coefficient
+* Balanced Accuracy
+
+Overall model evaluation included all of the above metrics. Threshold-specific analyses focused primarily on Accuracy, Sensitivity, Specificity, Precision, Recall, F1 Score, and Balanced Accuracy.
+
+AUC was used to assess discrimination, or the ability of the model to rank individuals with and without cardiovascular disease. However, AUC alone does not determine how a model should classify individuals at a specific decision threshold. Therefore, threshold-based metrics were also evaluated.
+
+## Fixed Threshold Evaluation
+
+Initial classification performance was assessed using a fixed probability threshold of 0.5. At this threshold, individuals with predicted probabilities greater than or equal to 0.5 were classified as having cardiovascular disease, while those below 0.5 were classified as not having cardiovascular disease.
+
+This conventional threshold provides a simple starting point, but it may not be optimal for healthcare prediction tasks, especially when the outcome is imbalanced or when sensitivity and specificity have different clinical implications.
+
+## Threshold Optimization
+
+Threshold analysis was performed for the stacked model because probability thresholds directly affect classification performance.
+
+Two threshold selection approaches were evaluated:
+
+### Youden Threshold
+
+The Youden threshold was selected from the ROC curve by maximizing the Youden Index. This approach attempts to balance sensitivity and specificity.
+
+### Best F1 Threshold
+
+The F1 threshold was selected by evaluating F1 scores across candidate thresholds from 0 to 1. The threshold with the highest F1 score was selected.
+
+The F1 score is useful when there is a need to balance precision and recall, particularly in settings where false positives and false negatives both have practical consequences.
+
+## Precision-Recall Analysis
+
+Precision-recall analysis was performed for the stacked model to examine the relationship between recall and precision across thresholds.
+
+This is particularly useful in healthcare prediction tasks where the minority class is clinically important and where sensitivity for detecting at-risk individuals may be prioritized.
+
+## Interpretation of Model Performance
+
+The base models and the stacked model demonstrated modest predictive performance. Therefore, the results should be interpreted as an educational demonstration of an end-to-end healthcare machine learning workflow rather than as a clinically deployable cardiovascular risk prediction tool.
+
+The threshold analysis illustrates that model performance depends not only on the algorithm but also on the selected decision threshold. In clinical and public health applications, threshold selection should be guided by the intended use case, the relative consequences of false positives and false negatives, and external validation in the target population.
+
+## Evaluation Outputs
+
+The evaluation pipeline generated the following outputs:
+
+* AUC comparison table.
+* ROC curves for all models.
+* Confusion matrices for model comparison.
+* Threshold-specific metrics for the stacked model.
+* ROC plot with Youden and F1 threshold markers.
+* Precision-recall plot with threshold markers.
+* F1 score curve across thresholds.
+
+These outputs were saved as reusable artifacts for dashboard visualization and further interpretation.
+
+
+
+# Module 6: Explainable Artificial Intelligence
+
+Machine learning models can generate accurate predictions while providing limited insight into how those predictions are made. This lack of transparency is often described as the “black-box” problem and is a major barrier to the adoption of artificial intelligence in healthcare.
+
+To improve interpretability, explainable artificial intelligence (XAI) methods were incorporated into the cardiovascular disease prediction pipeline.
+
+## Why Explainability Matters
+
+In healthcare, predictive performance alone is insufficient. Clinicians, researchers, and policymakers must understand the factors influencing model predictions before they can confidently use model outputs to support decision-making.
+
+Explainability helps:
+
+* Increase transparency.
+* Improve trust in model predictions.
+* Identify important predictors.
+* Detect unexpected model behavior.
+* Support responsible AI implementation.
+
+## SHAP Framework
+
+SHAP (SHapley Additive exPlanations) is an explainability framework derived from cooperative game theory.
+
+SHAP assigns each predictor a contribution value that quantifies how much that variable influences a prediction.
+
+A positive SHAP value increases the predicted probability of the outcome, while a negative SHAP value decreases the predicted probability.
+
+The magnitude of the SHAP value reflects the strength of the contribution.
+
+## Explainability for XGBoost
+
+For the XGBoost model, SHAP values were calculated using the SHAPforxgboost package.
+
+Mean absolute SHAP values were used to estimate the overall importance of each predictor. Variables with larger mean absolute SHAP values exerted greater influence on model predictions.
+
+The resulting feature importance plot provides a global view of predictor importance across the entire dataset.
+
+## Explainability for Random Forest
+
+For the Random Forest model, SHAP values were estimated using the iml package.
+
+Shapley values were calculated for a sample of observations from the test dataset. Predictor importance was then summarized using the mean absolute SHAP value for each feature.
+
+This approach provides an interpretable estimate of how strongly each predictor contributes to model predictions.
+
+## Global Interpretability
+
+Global interpretability refers to understanding model behavior across the entire dataset.
+
+In this project, global interpretability was assessed through:
+
+* Mean absolute SHAP values.
+* SHAP feature importance rankings.
+* Comparison of predictor importance across models.
+
+These analyses identify the variables that most strongly influence cardiovascular disease prediction.
+
+## Local Interpretability
+
+Local interpretability refers to understanding predictions for individual observations.
+
+For a specific participant, SHAP values can quantify how each predictor contributed to the final predicted probability. This allows users to examine the factors driving a particular prediction rather than relying solely on the overall model output.
+
+## Explainability Outputs
+
+The explainability workflow generated:
+
+* XGBoost SHAP values.
+* XGBoost SHAP importance plots.
+* Random Forest SHAP values.
+* Random Forest SHAP importance plots.
+
+These outputs were saved as reusable artifacts and integrated into the Shiny dashboard to support interactive exploration of model behavior.
+
+## Role of Explainability in Healthcare AI
+
+Explainability should not be viewed as a replacement for model validation. Instead, it complements traditional evaluation metrics by providing additional insight into how predictions are generated.
+
+When combined with robust validation, explainability can support transparent, reproducible, and clinically meaningful machine learning applications in healthcare.
+
+
+
+# Module 7: Responsible Artificial Intelligence
+
+Artificial intelligence models developed for healthcare applications must be evaluated not only for predictive performance but also for fairness, transparency, reproducibility, safety, and clinical relevance. Responsible AI principles help ensure that machine learning models are developed and applied in ways that minimize harm and maximize benefit.
+
+This tutorial demonstrates an educational machine learning workflow and should not be interpreted as a clinically validated cardiovascular risk prediction tool.
+
+## Dataset Limitations
+
+The Framingham Heart Study is one of the most influential cardiovascular cohort studies ever conducted. However, no dataset is without limitations.
+
+Several limitations should be considered when interpreting model outputs:
+
+* The dataset represents a specific longitudinal cohort.
+* Data collection methods may differ from contemporary clinical practice.
+* Certain clinically relevant variables contained substantial missing data.
+* Predictor distributions may not reflect current populations.
+
+These limitations influence model performance and generalizability.
+
+## Population Bias and Generalizability
+
+Machine learning models learn patterns present in the training data. Consequently, models developed using one population may not perform equally well in another population.
+
+The Framingham cohort differs from many contemporary populations with respect to:
+
+* Demographic characteristics
+* Cardiovascular risk factor prevalence
+* Healthcare access
+* Treatment practices
+* Disease epidemiology
+
+Therefore, model performance observed in this tutorial should not be assumed to generalize to other countries, healthcare systems, or population groups.
+
+## External Validation
+
+External validation is one of the most important requirements for trustworthy healthcare AI.
+
+A model that performs well in one dataset may demonstrate substantially lower performance when evaluated in an independent population.
+
+The models developed in this tutorial have not been externally validated and should therefore be considered educational examples rather than clinically deployable tools.
+
+Future work should include:
+
+* Temporal validation
+* Geographic validation
+* Population-level validation
+* Prospective evaluation
+
+before considering real-world implementation.
+
+## Class Imbalance and Prediction Bias
+
+The cardiovascular disease outcome demonstrated moderate class imbalance.
+
+Class imbalance can influence machine learning algorithms by encouraging predictions toward the majority class. Although SMOTE was applied to the training dataset, oversampling techniques do not eliminate all sources of bias.
+
+Performance metrics should therefore be interpreted carefully, particularly when evaluating sensitivity, specificity, and predictive values.
+
+## Explainability and Transparency
+
+Healthcare AI systems should be interpretable whenever possible.
+
+To improve transparency, this project incorporated:
+
+* SHAP analysis
+* Feature importance assessment
+* Model comparison
+* Threshold analysis
+
+These methods help users understand how predictions are generated and which variables influence model outputs.
+
+Explainability improves transparency but does not guarantee correctness. Explanations should always be interpreted alongside model validation results.
+
+## Reproducibility
+
+Reproducibility is a fundamental principle of responsible AI.
+
+This project promotes reproducibility through:
+
+* Documented preprocessing steps
+* Explicit variable selection
+* Version-controlled code
+* Saved model artifacts
+* Threshold documentation
+* Dashboard deployment
+
+These practices enable independent verification and educational reuse.
+
+## Clinical Deployment Considerations
+
+The models presented in this tutorial are intended for educational and research purposes.
+
+Several additional steps would be required before clinical deployment:
+
+* External validation
+* Calibration assessment in target populations
+* Clinical utility evaluation
+* Regulatory review
+* Monitoring for performance drift
+* Ongoing quality assurance
+
+Without these steps, clinical use could result in inaccurate risk estimation and unintended consequences.
+
+## Ethical Considerations
+
+AI systems should support, not replace, clinical judgment.
+
+Healthcare decisions involve clinical context, patient preferences, social determinants of health, and ethical considerations that extend beyond algorithmic predictions.
+
+Users of healthcare AI should:
+
+* Understand model limitations.
+* Avoid over-reliance on automated predictions.
+* Interpret results within the broader clinical context.
+* Maintain accountability for decision-making.
+
+Responsible use of AI requires combining predictive analytics with clinical expertise, transparency, and ongoing evaluation.
+
+## Key Takeaway
+
+Responsible AI is not achieved solely through model performance. Trustworthy healthcare AI requires transparency, reproducibility, validation, fairness, and careful consideration of the clinical context in which predictions may be used.
+
+The trained models and evaluation outputs were also integrated into an interactive Shiny dashboard for model comparison, threshold exploration, explainability visualization, and individual prediction demonstration.
+
+# Dashboard URL:
+
+https://frederick-vaz.shinyapps.io/Framingham_modular/
+
+# Conclusions
+
+This tutorial demonstrated an end-to-end machine learning workflow for cardiovascular disease prediction using the Framingham Heart Study dataset.
+
+The project covered the complete analytical pipeline, including:
+
+* Dataset exploration
+* Feature engineering
+* Missing data handling
+* Class imbalance correction using SMOTE
+* Development of multiple machine learning models
+* Model evaluation using discrimination and classification metrics
+* Threshold optimization
+* Explainable artificial intelligence techniques
+* Responsible AI considerations
+
+Multiple model families were evaluated, including statistical, tree-based, kernel-based, probabilistic, neural network, and ensemble approaches. In addition, a stacked ensemble model was developed to combine information from individual models.
+
+The project highlights several important lessons for healthcare AI:
+
+* Predictive performance alone is insufficient for responsible model development.
+* Threshold selection can substantially influence clinical decision-making.
+* Explainability improves transparency and supports interpretation.
+* External validation is essential before considering clinical deployment.
+* Reproducibility and documentation are critical components of trustworthy AI.
+
+Although the models demonstrated only modest predictive performance, the project provides a reproducible educational framework for understanding the complete lifecycle of a healthcare machine learning project.
+
+The workflow, code, artifacts, and dashboard were integrated into a unified AIKosh project to support learning, experimentation, and future development of responsible artificial intelligence applications in public health and clinical medicine.
+
+
+# Future Directions
+
+Several opportunities exist to extend this project and improve model performance and clinical relevance.
+
+Potential future developments include:
+
+* External validation using independent cardiovascular datasets.
+* Calibration assessment and recalibration of prediction probabilities.
+* Prospective validation in real-world clinical settings.
+* Evaluation of additional ensemble and deep learning approaches.
+* Integration of social determinants of health and lifestyle factors.
+* Expansion of explainability analyses using additional XAI techniques.
+* Deployment as a web-based educational tool for healthcare professionals and students.
+
+These extensions would strengthen the generalizability, reliability, and practical utility of the machine learning pipeline.
+
+
+
+# References
+
+## Cardiovascular Disease and Framingham Heart Study
+
+1. Cardiovascular diseases (CVDs) [Internet]. Available from: https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)
+
+2. Chong B, Jayabaskaran J, Jauhari SM, Chan SP, Goh R, Kueh MTW, et al. Global burden of cardiovascular diseases: projections from 2025 to 2050. Eur J Prev Cardiol. 2025;32(11):1001–1015.
+
+3. Hajar R. Framingham Contribution to Cardiovascular Disease. Heart Views. 2016;17(2):78–81.
+
+4. About FHS | Framingham Heart Study [Internet]. Available from: https://www.framinghamheartstudy.org/fhs-about/
+
+5. Lloyd-Jones DM, Wilson PWF, Larson MG, Beiser A, Leip EP, D’Agostino RB, et al. Framingham risk score and prediction of lifetime risk for coronary heart disease. Am J Cardiol. 2004;94(1):20–24.
+
+6. Framingham Risk Score - an overview [Internet]. Available from: https://www.sciencedirect.com/topics/medicine-and-dentistry/framingham-risk-score
+
+7. Framingham Heart Study Dataset [Internet]. Available from: https://www.kaggle.com/datasets/shreyjain601/framingham-heart-study
+
+## Machine Learning for Cardiovascular Disease Prediction
+
+8. Dalal S, Goel P, Onyema EM, Alharbi A, Mahmoud A, Algarni MA, et al. Application of Machine Learning for Cardiovascular Disease Risk Prediction. Comput Intell Neurosci. 2023;2023:9418666.
+
+9. Agarbattiwala MM, Iqbalbhai SA, Patel P. Comparative Study of Artificial Intelligence-Driven Diagnostic Models and Traditional Risk Scores in Predicting Cardiovascular Events. Eur J Cardiovasc Med. 2025;15:323–326.
+
+10. Akhter S, Miller JH. Web-based cardiovascular disease risk prediction using machine learning. Front Artif Intell. 2026;9.
+
+11. Dou Y, Liu J, Meng W, Zhang Y. Comparative analysis of supervised learning algorithms for prediction of cardiovascular diseases. Technol Health Care. 2024;32(Suppl 1):241–251.
+
+12. Charan Medaramatla S, Veda Samhitha C, Srinivasa Reddy K. Cardiovascular Disease Prediction Using Ensemble Stacking for Enhanced Accuracy. Proc ICDCECE. 2024:1–8.
+
+13. Chaudhary M, Alam MA, Zafar S, Shakil KA, Wani MA, Alshuhri S, et al. AI-driven integration of Framingham Heart Study data with machine learning, deep learning, and explainable AI. Sci Rep. 2026;16(1):17219.
+
+14. Halim AM, Rosli MM, Musa N, Ibrahim N. Ensemble Learning Approaches for Cardiovascular Disease Prediction. Eng Technol Appl Sci Res. 2026;16(1):31632–31637.
+
+## Explainable Artificial Intelligence
+
+15. Wang M. Explainable machine-learning-based cardiovascular disease prediction in patients with hypertension: Algorithm comparison and SHAP analysis. Arch Cardiovasc Dis. 2026;119(4):273–282.
+
+16. Yu L, Wu J, Wu X, Chen C, Chen Y, Fang L, et al. Interpretable machine learning model for cardiovascular disease risk prediction: a feature decomposition-based study. BMC Public Health. 2025;25:3639.
+
+17. Puneetha A, Laxminarayanamma K, Mohan Reddy A, Noorullah R. SHAP-Enhanced Multi-Class XGBoost for Early Detection and Risk Assessment of Cardiovascular Diseases. J Neonatal Surg. 2025;14(32S).
+
+18. Pratheek N, Balaji Yashas DH, Bhanu Prakash YR, Bharadwaj AM, Kodapalli A, Rao T. Cardiovascular Disease Prediction with Machine Learning Algorithms and Interpretation using Explainable AI Methods: LIME & SHAP. ICONAT 2024.
+
+## Dashboards, Reproducibility and Implementation
+
+19. Ratnayake I, Pepper S, Anderson A, Alsup A, Mudaranthakam DP. An R Shiny Application for Predictive Modeling Using Regional Social Determinants of Health Survey Responses. Int J Soc Determinants Health Health Serv. 2024;54(1):21–27.
+
+20. Eddington HS, Trickey AW, Shah V, Harris AHS. Tutorial: implementing and visualizing machine learning clinical prediction models into web-accessible calculators using Shiny R. Ann Transl Med. 2022;10(24):1414.
+
+21. Guest Blog: Reproducible Data Pipelines In R With {targets} [Internet]. Available from: https://www.esipfed.org/guest-blog-reproducible-data-pipelines-in-r-with-targets/
+
+22. R Core Team. R: A Language and Environment for Statistical Computing. Vienna, Austria: R Foundation for Statistical Computing.
+
+## Responsible AI, Validation and Future Directions
+
+23. Gurjar SS, Bag S, Rajan, Pachori R. Cardiovascular Risk Assessment Among Middle-Aged Adults: A Systematic Review and Meta-Analysis of Prediction Models. Int J Med Pharm Res. 2026;7:1594–1603.
+
+24. Tang X, Tang M, Liu W, Cui S. Enhancing clinically cardiovascular machine learning model for risk prediction via sample augmentation. Front Med. 2026;13.
